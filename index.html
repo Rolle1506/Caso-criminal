@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Expediente #2031 · El Tren de Medianoche</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --cream:#F3EDE0;--paper:#EBE2C8;--dark:#120E06;--ink:#221808;
+  --red:#7A1515;--gold:#9A7000;--sepia:#6E5230;--border:#A88850;
+  --green:#1A5225;--blue:#0F3A5C;--safe:env(safe-area-inset-bottom)
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--cream);color:var(--ink);font-family:'Courier Prime',monospace;display:flex;flex-direction:column}
+
+/* SETUP */
+#setup{position:fixed;inset:0;background:var(--dark);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;overflow-y:auto}
+.s-logo{font-family:'Playfair Display',serif;color:var(--cream);font-size:1.6rem;text-align:center;line-height:1.2;margin-bottom:.3rem}
+.s-sub{font-family:'IM Fell English',serif;font-style:italic;color:#B89840;font-size:.78rem;text-align:center;margin-bottom:1.5rem}
+.s-box{background:#1C1508;border:1px solid #342510;padding:1.2rem;width:100%;max-width:360px;margin-bottom:.75rem}
+.s-box label{font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#8A6A30;display:block;margin-bottom:4px;margin-top:10px}
+.s-box label:first-child{margin-top:0}
+.s-box input{width:100%;background:#120E06;color:var(--cream);border:1px solid #342510;font-family:'Courier Prime',monospace;font-size:.88rem;padding:9px 10px;-webkit-appearance:none;border-radius:0;outline:none}
+.s-box input::placeholder{color:#3A2A10}
+.s-hint{font-size:9px;color:#4A3218;line-height:1.6;margin-top:6px}
+.s-hint a{color:#907020}
+.s-btn{width:100%;max-width:360px;background:#9A7000;color:var(--dark);border:none;font-family:'Courier Prime',monospace;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:13px;cursor:pointer;margin-top:.25rem}
+.s-btn:disabled{opacity:.3;cursor:not-allowed}
+.s-err{color:#C04040;font-size:11px;text-align:center;margin-top:6px;min-height:16px}
+
+/* WAITING */
+#waiting{position:fixed;inset:0;background:var(--dark);z-index:998;display:none;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center}
+#waiting h2{font-family:'Playfair Display',serif;color:var(--cream);font-size:1.4rem;margin-bottom:.5rem}
+#waiting .wdesc{color:#8A7040;font-size:.8rem;margin-bottom:1.5rem;line-height:1.6}
+.slots{display:flex;flex-direction:column;gap:7px;width:100%;max-width:320px;margin-bottom:1.25rem}
+.slot{background:#1C1508;border:1px solid #342510;padding:9px 13px;display:flex;align-items:center;gap:10px}
+.slot .dot{width:7px;height:7px;border-radius:50%;background:#342510;flex-shrink:0}
+.slot.filled .dot{background:#4DB860}
+.slot-role{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:#5A4020}
+.slot-name{font-size:.85rem;color:var(--cream);font-weight:700}
+.slot-name.empty{color:#342510;font-weight:400;font-style:italic}
+.my-role-box{background:#1C1508;border:1px solid var(--gold);padding:10px 15px;color:var(--gold);font-size:.8rem;line-height:1.65;max-width:320px;text-align:left}
+.my-role-box strong{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;color:#B89840}
+.w-note{font-size:9px;color:#3A2810;margin-top:1rem}
+
+/* MASTHEAD */
+.masthead{background:var(--dark);color:var(--cream);text-align:center;padding:10px 14px 7px;flex-shrink:0}
+.eyebrow{font-size:8px;letter-spacing:.22em;color:#B89840;text-transform:uppercase;margin-bottom:2px}
+.masthead h1{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;color:var(--cream);line-height:1.2}
+.my-tag{font-size:8px;color:#6A5430;margin-top:2px}
+.my-tag span{color:var(--gold);font-weight:700}
+
+/* PRESENCE */
+.presence{background:#0A0804;border-bottom:1px solid #221808;padding:4px 10px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;flex-shrink:0;min-height:22px}
+.pc{display:flex;align-items:center;gap:3px;font-size:8px;color:#4A3820}
+.pc .d{width:5px;height:5px;border-radius:50%;background:#2A1E08;flex-shrink:0}
+.pc.on .d{background:#4DB860}
+.pc.on{color:#8A7040}
+.pc .tab{color:#3A2810;font-size:7px}
+
+/* TIMER */
+.timer-bar{background:var(--paper);border-bottom:1px solid var(--border);padding:5px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.tl{font-size:8px;letter-spacing:.06em;text-transform:uppercase;color:var(--sepia)}
+.td{font-family:'Playfair Display',serif;font-size:.95rem;font-weight:700;color:var(--dark);letter-spacing:.04em}
+.td.urg{color:var(--red)}
+.tc{display:flex;gap:5px}
+.tb{background:var(--dark);color:var(--cream);border:none;font-family:'Courier Prime',monospace;font-size:9px;font-weight:700;padding:4px 9px;cursor:pointer;-webkit-appearance:none}
+.tb.s{background:var(--paper);color:var(--ink);border:1px solid var(--border)}
+
+/* SCROLL */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+/* SECTIONS */
+.sec{display:none;padding:12px}
+.sec.on{display:block}
+.sh{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;color:var(--dark);margin-bottom:2px}
+.sr{border:none;border-top:2px solid var(--dark);margin-bottom:3px}
+.ss{font-family:'IM Fell English',serif;font-style:italic;font-size:.73rem;color:var(--sepia);margin-bottom:11px;line-height:1.4}
+
+/* CARDS */
+.card{background:var(--paper);border:1px solid var(--border);padding:11px;margin-bottom:9px}
+.card h3{font-family:'Playfair Display',serif;font-size:.88rem;font-weight:700;color:var(--dark);margin-bottom:5px}
+.card h3::before{content:'§ ';color:var(--gold)}
+.card p,.card li{font-size:.76rem;line-height:1.75;color:var(--ink)}
+.card ul{padding-left:1rem}
+mark{background:#C49A0020;color:var(--dark);padding:0 2px;font-weight:700}
+
+/* SUSPECT */
+.susp{background:var(--paper);border:1px solid var(--border);padding:11px;margin-bottom:9px;position:relative}
+.susp-top{display:flex;gap:9px;margin-bottom:7px;padding-bottom:7px;border-bottom:1px dashed var(--border)}
+.photo{width:42px;height:52px;background:var(--dark);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:.85rem;font-weight:700;color:var(--cream);flex-shrink:0;position:relative}
+.photo img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.sname{font-family:'Playfair Display',serif;font-size:.88rem;font-weight:700;color:var(--dark);margin-bottom:1px}
+.srole{font-size:8px;letter-spacing:.07em;text-transform:uppercase;color:var(--sepia);margin-bottom:4px}
+.tags{display:flex;flex-wrap:wrap;gap:3px}
+.tag{font-size:7px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 5px;border:1.5px solid}
+.tr{color:#7A1515;border-color:#7A1515;background:#7A151510}
+.tg{color:#5A4800;border-color:#9A7000;background:#9A700010}
+.tb2{color:#0F3A5C;border-color:#0F3A5C;background:#0F3A5C10}
+.sdesc{font-size:.74rem;line-height:1.65;color:var(--ink)}
+.cnum{position:absolute;top:6px;right:8px;font-size:7px;color:var(--sepia);opacity:.4}
+
+/* CLUES */
+.clue{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--border)}
+.clue:last-child{border-bottom:none}
+.cnum2{width:19px;height:19px;background:var(--dark);color:var(--cream);font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cbody{font-size:.74rem;line-height:1.68;color:var(--ink)}
+.cbody strong{color:var(--red);font-weight:700}
+
+/* TIMELINE */
+.tline{position:relative;padding-left:23px}
+.tline::before{content:'';position:absolute;left:6px;top:6px;bottom:6px;width:1px;background:repeating-linear-gradient(to bottom,var(--dark) 0,var(--dark) 4px,transparent 4px,transparent 9px);opacity:.3}
+.ti{position:relative;margin-bottom:12px}
+.ti::before{content:'';position:absolute;left:-17px;top:4px;width:7px;height:7px;background:var(--dark);border:2px solid var(--cream);outline:1px solid var(--dark)}
+.ti-time{font-size:9px;font-weight:700;color:var(--gold);margin-bottom:1px}
+.ti-desc{font-size:.74rem;line-height:1.6;color:var(--ink)}
+.ti-desc strong{color:var(--dark);font-weight:700}
+
+/* ROLE CARD */
+.rcard{background:var(--paper);border-left:3px solid var(--dark);border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:10px 12px;margin-bottom:9px}
+.rnum{font-size:8px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sepia);margin-bottom:2px}
+.rtitle{font-family:'Playfair Display',serif;font-size:.88rem;font-weight:700;color:var(--dark);margin-bottom:4px}
+.rdesc{font-size:.74rem;line-height:1.65;color:var(--ink);margin-bottom:6px}
+.rsecret{padding:8px 10px;background:var(--dark);color:#C0B070;font-size:.72rem;line-height:1.6;border-left:2px solid var(--gold)}
+.rsecret::before{content:'🔒 Solo vos ves esto: ';font-weight:700;color:#C89820;font-size:.7rem}
+
+/* MAP */
+#map-svg{width:100%;border:1px solid var(--border);background:var(--paper);display:block}
+.map-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.map-leg-item{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--sepia)}
+.map-leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* DOCS */
+.doc-card{background:var(--paper);border:1px solid var(--border);padding:11px;margin-bottom:9px;position:relative}
+.doc-card::before{content:'';position:absolute;top:3px;left:3px;right:-3px;bottom:-3px;border:1px solid var(--border);opacity:.25;pointer-events:none}
+.doc-title{font-family:'Playfair Display',serif;font-size:.9rem;font-weight:700;color:var(--dark);margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.doc-type{font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:var(--dark);color:var(--cream);padding:2px 6px}
+.doc-meta{font-size:8px;color:var(--sepia);margin-bottom:8px;font-style:italic}
+.doc-body{font-family:'Courier Prime',monospace;font-size:.72rem;line-height:1.8;color:var(--ink);white-space:pre-wrap;border-top:1px dashed var(--border);padding-top:8px}
+.doc-img-prompt{background:#0A0804;color:#8A7040;font-size:.7rem;padding:8px 10px;margin-top:8px;line-height:1.6;border-left:2px solid #3A2810}
+.doc-img-prompt::before{content:'🎨 Prompt IA para imagen: ';color:#6A5030;font-weight:700}
+
+/* AUDIO */
+.audio-card{background:var(--dark);border:1px solid #342510;padding:12px;margin-bottom:9px}
+.audio-title{font-family:'Playfair Display',serif;font-size:.88rem;color:var(--cream);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.audio-badge{font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--red);color:var(--cream);padding:2px 6px}
+.audio-transcript{font-family:'IM Fell English',serif;font-style:italic;font-size:.76rem;color:#C0A868;line-height:1.75;margin-bottom:8px;border-left:2px solid #3A2810;padding-left:8px}
+.audio-prompt{background:#1C1508;color:#6A5430;font-size:.7rem;padding:8px 10px;line-height:1.6;border-left:2px solid var(--gold)}
+.audio-prompt::before{content:'🎙 ElevenLabs — Pegar este texto: ';color:var(--gold);font-weight:700;display:block;margin-bottom:4px}
+
+/* BOARD (shared findings) */
+.board-add{display:flex;gap:6px;margin-bottom:10px}
+.board-input{flex:1;background:var(--paper);border:1px solid var(--border);font-family:'Courier Prime',monospace;font-size:.78rem;color:var(--ink);padding:8px 10px;-webkit-appearance:none;border-radius:0;outline:none}
+.board-input::placeholder{color:#A08858}
+.board-send{background:var(--dark);color:var(--cream);border:none;font-family:'Courier Prime',monospace;font-size:9px;font-weight:700;padding:8px 12px;cursor:pointer;flex-shrink:0;-webkit-appearance:none}
+.finding{background:var(--paper);border:1px solid var(--border);border-left:3px solid var(--dark);padding:9px 11px;margin-bottom:7px;position:relative}
+.finding.mine{border-left-color:var(--gold)}
+.finding-author{font-size:8px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gold);margin-bottom:3px}
+.finding-author .role{color:var(--sepia);font-weight:400}
+.finding-text{font-size:.76rem;line-height:1.6;color:var(--ink)}
+.finding-time{font-size:7px;color:var(--sepia);margin-top:3px}
+.finding-pin{position:absolute;top:7px;right:9px;font-size:9px;cursor:pointer;color:var(--sepia);opacity:.5}
+.finding-pin.pinned{color:var(--red);opacity:1}
+.pin-strip{background:#7A151508;border:1px solid #7A151530;border-left:3px solid var(--red);padding:8px 10px;margin-bottom:6px}
+.pin-label{font-size:7px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--red);margin-bottom:5px}
+
+/* CHAT */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100dvh - 220px);min-height:280px}
+.chat-msgs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 0}
+.cmsg{margin-bottom:8px;padding:8px 10px;background:var(--paper);border:1px solid var(--border);border-left:3px solid var(--border)}
+.cmsg.mine{border-left-color:var(--dark)}
+.cmsg-author{font-size:8px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gold);margin-bottom:2px}
+.cmsg-author .rl{color:var(--sepia);font-weight:400}
+.cmsg-text{font-size:.76rem;line-height:1.6;color:var(--ink)}
+.cmsg-time{font-size:7px;color:var(--sepia);margin-top:2px}
+.chat-input-row{display:flex;gap:5px;padding:8px 0 2px;border-top:1px solid var(--border);margin-top:6px}
+.chat-in{flex:1;background:var(--paper);border:1px solid var(--border);font-family:'Courier Prime',monospace;font-size:.78rem;color:var(--ink);padding:8px 10px;-webkit-appearance:none;border-radius:0;outline:none}
+.chat-in::placeholder{color:#A08858}
+.chat-send{background:var(--dark);color:var(--cream);border:none;font-family:'Courier Prime',monospace;font-size:9px;font-weight:700;padding:8px 12px;cursor:pointer;flex-shrink:0;-webkit-appearance:none}
+
+/* INTERROGATION */
+.interrogation-intro{background:var(--dark);color:#C0A868;padding:11px;margin-bottom:9px;font-size:.76rem;line-height:1.65;border-left:2px solid var(--gold)}
+.interr-select{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
+.interr-btn{background:var(--paper);border:1.5px solid var(--border);padding:10px 7px;text-align:center;cursor:pointer;font-family:'Courier Prime',monospace;font-size:.76rem;color:var(--ink);-webkit-appearance:none;transition:all .15s}
+.interr-btn.active{background:var(--dark);color:var(--cream);border-color:var(--dark)}
+.interr-window{background:var(--dark);border:1px solid #342510;padding:11px;min-height:200px;margin-bottom:8px;position:relative}
+.interr-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #342510}
+.interr-photo{width:36px;height:44px;background:#2A1E08;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:.78rem;color:#C0A868;flex-shrink:0}
+.interr-name{font-family:'Playfair Display',serif;font-size:.88rem;color:var(--cream)}
+.interr-role2{font-size:8px;color:#5A4820;text-transform:uppercase;letter-spacing:.06em}
+.interr-msgs{min-height:120px;margin-bottom:8px}
+.interr-msg{margin-bottom:8px;display:flex;flex-direction:column}
+.interr-msg.user{align-items:flex-end}
+.interr-bubble{padding:6px 9px;font-size:.74rem;line-height:1.6;max-width:85%}
+.interr-msg.detective .interr-bubble{background:#1C1508;color:#C0A868;border-left:2px solid var(--gold)}
+.interr-msg.user .interr-bubble{background:#2A1E08;color:var(--cream);border-right:2px solid #5A4820}
+.interr-who{font-size:7px;color:#5A4820;margin-bottom:2px}
+.interr-input-row{display:flex;gap:5px}
+.interr-in{flex:1;background:#1C1508;border:1px solid #342510;color:var(--cream);font-family:'Courier Prime',monospace;font-size:.76rem;padding:7px 9px;-webkit-appearance:none;border-radius:0;outline:none}
+.interr-in::placeholder{color:#3A2810}
+.interr-send{background:var(--gold);color:var(--dark);border:none;font-family:'Courier Prime',monospace;font-size:9px;font-weight:700;padding:7px 12px;cursor:pointer;-webkit-appearance:none}
+.interr-send:disabled{opacity:.4;cursor:not-allowed}
+.interr-thinking{color:#5A4820;font-size:.72rem;font-style:italic;padding:4px 0}
+
+/* VOTES */
+.vote-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.vote-btn{background:var(--paper);border:1.5px solid var(--border);padding:11px 7px;text-align:center;cursor:pointer;font-family:'Courier Prime',monospace;font-size:.76rem;font-weight:700;color:var(--ink);-webkit-appearance:none;transition:all .15s;line-height:1.4}
+.vote-btn.selected{background:var(--dark);color:var(--cream);border-color:var(--dark)}
+.vote-btn:active{transform:scale(.97)}
+.vote-results{background:var(--paper);border:1px solid var(--border);padding:11px}
+.vote-results h4{font-family:'Playfair Display',serif;font-size:.88rem;font-weight:700;color:var(--dark);margin-bottom:9px}
+.vbar{margin-bottom:7px}
+.vbar-label{font-size:9px;font-weight:700;color:var(--ink);margin-bottom:2px;display:flex;justify-content:space-between}
+.vbar-track{background:#C8B88030;height:7px;width:100%}
+.vbar-fill{background:var(--dark);height:7px;transition:width .4s}
+.vbar-who{font-size:8px;color:var(--sepia);margin-top:1px}
+.vnote{font-size:9px;color:var(--sepia);text-align:center;padding:7px 0;font-style:italic}
+
+/* SOLUTION */
+.envelope{background:var(--paper);border:2px solid var(--dark);padding:20px 14px;text-align:center}
+.envelope h3{font-family:'Playfair Display',serif;font-size:1rem;color:var(--dark);margin-bottom:5px}
+.envelope p{font-size:.76rem;color:var(--sepia);margin-bottom:13px;line-height:1.6}
+.env-icon{font-size:2rem;display:block;margin-bottom:8px}
+.reveal-btn{background:var(--dark);color:var(--cream);border:none;width:100%;font-family:'Courier Prime',monospace;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:12px;cursor:pointer;-webkit-appearance:none}
+.sol-reveal{display:none;margin-top:12px;text-align:left;background:var(--dark);color:#D0C080;padding:13px;border-top:2px solid var(--gold)}
+.sol-reveal h4{font-family:'Playfair Display',serif;font-size:.95rem;color:var(--gold);margin-bottom:6px}
+.sol-reveal p{font-size:.74rem;line-height:1.75}
+.sol-reveal .twist{margin-top:8px;padding:8px 10px;background:#1C1508;border-left:2px solid var(--red);color:#D08080;font-size:.72rem;line-height:1.65}
+.sol-reveal .twist::before{content:'⚠ El giro: ';font-weight:700;color:var(--red)}
+
+/* BOTTOM NAV */
+.bnav{background:var(--dark);border-top:2px solid #9A7000;display:flex;justify-content:space-around;flex-shrink:0;padding-bottom:var(--safe)}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 1px 4px;cursor:pointer;border:none;background:none;color:#6A5830;font-family:'Courier Prime',monospace;font-size:7px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;gap:2px;transition:color .15s;-webkit-appearance:none;border-left:.5px solid #221808;position:relative}
+.nb:first-child{border-left:none}
+.nb.on{color:#D4A820;background:#080604}
+.ni{font-size:14px;line-height:1}
+.nbadge{position:absolute;top:3px;right:50%;transform:translateX(8px);background:var(--red);color:#fff;font-size:7px;font-weight:700;width:13px;height:13px;border-radius:50%;display:none;align-items:center;justify-content:center}
+.nbadge.show{display:flex}
+
+footer{background:var(--dark);color:#3A2E18;text-align:center;padding:10px;font-size:8px;letter-spacing:.04em;line-height:1.8;flex-shrink:0}
+footer strong{color:#6A5020}
+</style>
+</head>
+<body>
+
+<!-- ══ SETUP ══ -->
+<div id="setup">
+  <div class="s-logo">Expediente #2031<br>El Tren de Medianoche</div>
+  <p class="s-sub">Un misterio colaborativo para cuatro detectives</p>
+  <div class="s-box">
+    <label>Tu nombre</label>
+    <input type="text" id="p-name" placeholder="Ej: Lucía" maxlength="20">
+    <label>Supabase URL</label>
+    <input type="text" id="sb-url" placeholder="https://xxxx.supabase.co">
+    <label>Supabase Anon Key</label>
+    <input type="text" id="sb-key" placeholder="eyJhbGci...">
+    <p class="s-hint">Gratis en <a href="https://supabase.com" target="_blank">supabase.com</a> → nuevo proyecto → Settings → API. Todos los jugadores usan las mismas credenciales. El rol se asigna automáticamente al entrar (primer llegado = Detective 1, etc.)</p>
+  </div>
+  <button class="s-btn" id="join-btn" onclick="joinGame()">Entrar al caso →</button>
+  <div class="s-err" id="s-err"></div>
+</div>
+
+<!-- ══ WAITING ══ -->
+<div id="waiting">
+  <h2>Sala de espera</h2>
+  <p class="wdesc">Esperando a los cuatro detectives.<br>Comparti el link con tu equipo.</p>
+  <div class="slots" id="slots">
+    <div class="slot" id="slot-0"><div class="dot"></div><div><div class="slot-role">Detective 1 · Forense</div><div class="slot-name empty" id="sn-0">Esperando...</div></div></div>
+    <div class="slot" id="slot-1"><div class="dot"></div><div><div class="slot-role">Detective 2 · Campo</div><div class="slot-name empty" id="sn-1">Esperando...</div></div></div>
+    <div class="slot" id="slot-2"><div class="dot"></div><div><div class="slot-role">Detective 3 · Legal</div><div class="slot-name empty" id="sn-2">Esperando...</div></div></div>
+    <div class="slot" id="slot-3"><div class="dot"></div><div><div class="slot-role">Detective 4 · Psicólogo</div><div class="slot-name empty" id="sn-3">Esperando...</div></div></div>
+  </div>
+  <div class="my-role-box" id="my-role-box"><strong>Tu rol asignado</strong>Conectando...</div>
+  <div class="w-note">El juego comienza automáticamente cuando entren los 4</div>
+</div>
+
+<!-- ══ MAIN APP ══ -->
+<header class="masthead">
+  <div class="eyebrow">Expediente Nº 2031 · En curso</div>
+  <h1>El Tren de Medianoche</h1>
+  <div class="my-tag" id="my-tag">Conectando...</div>
+</header>
+
+<div class="presence" id="presence"></div>
+
+<div class="timer-bar">
+  <div><div class="tl">Tiempo restante</div><div class="td" id="timer">90:00</div></div>
+  <div class="tc">
+    <button class="tb s" onclick="syncTimer('reset')">↺</button>
+    <button class="tb" id="tbtn" onclick="syncTimer('toggle')">Iniciar</button>
+  </div>
+</div>
+
+<div class="scroll" id="scroll">
+
+  <!-- CASO -->
+  <div id="s-caso" class="sec on">
+    <h2 class="sh">El Caso</h2><hr class="sr">
+    <p class="ss">Informe de apertura · Policía Federal · Línea Ferroviaria del Sur</p>
+    <div class="card"><h3>La víctima</h3><p>El jueves 4 de septiembre de 1952, el cuerpo del <mark>Dr. Aurelio Montserrat</mark> —físico nuclear y asesor confidencial del gobierno— fue hallado en el compartimento privado Nº 7 del Expreso del Sur, durante su trayecto nocturno entre Córdoba y Buenos Aires. Causa de muerte aparente: paro cardíaco. El forense detectó indicios de <mark>digitalina</mark>, un glucósido cardíaco que en dosis altas provoca fibrilación ventricular. Imita un infarto natural.</p></div>
+    <div class="card"><h3>El contexto</h3><p>Montserrat viajaba con cuatro acompañantes en los compartimentos contiguos. Todos tenían relación directa con él y todos declararon no haber escuchado nada anormal. El tren no hizo paradas entre las 22:00 y las 06:15 hs. Nadie podía haber bajado ni subido. El asesino está entre los cuatro pasajeros.</p></div>
+    <div class="card"><h3>La complicación</h3><p>Montserrat llevaba consigo un <mark>maletín con documentos clasificados</mark> sobre el Proyecto Cóndor —un programa nuclear secreto. El maletín apareció vacío. El crimen puede ser político, personal o ambos. Hay al menos <mark>dos sospechosos con motivos sólidos e independientes</mark> para haberlo matado.</p></div>
+    <div class="card"><h3>Misión</h3><p>Tienen <mark>90 minutos</mark> para determinar: ① quién mató a Montserrat, ② si actuó solo o hubo cómplice, ③ qué pasó con los documentos. Usen el tablero para compartir hallazgos, el chat para debatir y el interrogatorio para presionar a los sospechosos.</p></div>
+  </div>
+
+  <!-- SOSPECHOSOS -->
+  <div id="s-sosp" class="sec">
+    <h2 class="sh">Sospechosos</h2><hr class="sr">
+    <p class="ss">Cuatro pasajeros en compartimentos 3, 4, 5 y 6 — nadie más tenía acceso al vagón privado</p>
+
+    <div class="susp">
+      <div class="cnum">SOS-001</div>
+      <div class="susp-top">
+        <div class="photo">IG</div>
+        <div>
+          <div class="sname">Ing. Graciela Funes</div>
+          <div class="srole">Física nuclear — colega directa</div>
+          <div class="tags"><span class="tag tr">Acceso al maletín</span><span class="tag tg">Co-autora del Proyecto</span></div>
+        </div>
+      </div>
+      <p class="sdesc">Trabajó con Montserrat durante ocho años. Tres semanas antes del viaje, Montserrat le comunicó que la excluiría de la autoría del Proyecto Cóndor, atribuyéndose él solo los avances más importantes. Perdería años de reconocimiento científico y su posición en el CONICET. Viajaba en el compartimento 3, el más cercano a la víctima. Tiene formación en bioquímica y conoce la digitalina.</p>
+    </div>
+
+    <div class="susp">
+      <div class="cnum">SOS-002</div>
+      <div class="susp-top">
+        <div class="photo">CR</div>
+        <div>
+          <div class="sname">Cnel. Ricardo Ibarra</div>
+          <div class="srole">Oficial de inteligencia militar</div>
+          <div class="tags"><span class="tag tr">Información clasificada</span><span class="tag tb2">Vínculo con potencia extranjera</span></div>
+        </div>
+      </div>
+      <p class="sdesc">Supervisor de seguridad del Proyecto Cóndor. Montserrat le había informado en privado que había descubierto una filtración de información hacia una potencia extranjera —y que sospechaba del propio Ibarra. Si Montserrat presentaba ese informe en Buenos Aires, Ibarra enfrentaba un consejo de guerra. Compartimento 4. Viajó con un maletín médico "por su hipertensión".</p>
+    </div>
+
+    <div class="susp">
+      <div class="cnum">SOS-003</div>
+      <div class="susp-top">
+        <div class="photo">DV</div>
+        <div>
+          <div class="sname">Dra. Valentina Ríos</div>
+          <div class="srole">Médica personal de Montserrat</div>
+          <div class="tags"><span class="tag tr">Única con acceso médico</span><span class="tag tg">Recetó digitalina legalmente</span></div>
+        </div>
+      </div>
+      <p class="sdesc">Médica de cabecera de Montserrat desde hace cuatro años. Le recetó digitalina para una arritmia leve, conocía exactamente su historial cardíaco y la dosis letal. Recientemente tuvo una disputa grave con Montserrat por una deuda de honorarios impagos que amenazaba con llevarla a la quiebra. Compartimento 5. Declaró que la última vez que vio a Montserrat fue a las 20:30 cuando le controló la presión.</p>
+    </div>
+
+    <div class="susp">
+      <div class="cnum">SOS-004</div>
+      <div class="susp-top">
+        <div class="photo">NM</div>
+        <div>
+          <div class="sname">Nicolás Mayer</div>
+          <div class="srole">Secretario personal</div>
+          <div class="tags"><span class="tag tr">Acceso permanente</span><span class="tag tb2">Identidad dudosa</span></div>
+        </div>
+      </div>
+      <p class="sdesc">Trabaja como secretario de Montserrat desde hace dieciocho meses. Sus referencias laborales anteriores no pueden verificarse — los empleadores previos no existen en ningún registro. Tenía llave del compartimento de Montserrat "para entregarle documentos". Es el único que no tiene un motivo personal obvio. Compartimento 6. Declaró haber estado dormido desde las 21:00.</p>
+    </div>
+  </div>
+
+  <!-- PISTAS -->
+  <div id="s-pist" class="sec">
+    <h2 class="sh">Pistas</h2><hr class="sr">
+    <p class="ss">Evidencia física y testimonios — algunos se contradicen deliberadamente</p>
+
+    <div class="card"><h3>Evidencia física · Compartimento 7</h3>
+      <div class="clue"><div class="cnum2">1</div><div class="cbody">Copa de coñac con <strong>rastros de digitalina</strong>. La botella de coñac del vagón-bar: limpia. El veneno fue añadido a la copa, no a la botella.</div></div>
+      <div class="clue"><div class="cnum2">2</div><div class="cbody">El maletín clasificado: <strong>cerraduras forzadas desde adentro</strong> con un instrumento delgado. Quien lo abrió sabía lo que buscaba.</div></div>
+      <div class="clue"><div class="cnum2">3</div><div class="cbody">En el piso, <strong>un botón de metal dorado</strong> — no coincide con la ropa de la víctima ni con la tapicería del tren.</div></div>
+      <div class="clue"><div class="cnum2">4</div><div class="cbody">La puerta del compartimento tenía <strong>dos cerrojos: el interno y un pasador de seguridad externo</strong> que solo puede activarse desde afuera con una llave especial.</div></div>
+      <div class="clue"><div class="cnum2">5</div><div class="cbody">Bajo la alfombra: <strong>una nota manuscrita a medio quemar</strong> con las palabras "…entregar antes de Retiro… no confíes en…" El resto es ilegible.</div></div>
+      <div class="clue"><div class="cnum2">6</div><div class="cbody">El reloj de Montserrat estaba <strong>adelantado 40 minutos</strong> respecto al horario oficial del tren. No es su hábito — sus colegas lo confirman.</div></div>
+    </div>
+
+    <div class="card"><h3>Testimonios — atención a las contradicciones</h3>
+      <div class="clue"><div class="cnum2">A</div><div class="cbody">El mozo del vagón-bar recuerda haber servido coñac al compartimento 7 a las <strong>22:15 hs</strong> y haber visto a "una persona de espaldas" salir del pasillo hacia los compartimentos. No puede identificarla.</div></div>
+      <div class="clue"><div class="cnum2">B</div><div class="cbody"><strong>Graciela Funes</strong> dice haber estado en el vagón comedor hasta las 23:00. El mozo del comedor no la recuerda después de las 22:30.</div></div>
+      <div class="clue"><div class="cnum2">C</div><div class="cbody"><strong>Ibarra</strong> dice que su maletín médico contiene solo antihipertensivos. Pero el guardia de la estación de Córdoba vio cómo lo cerraba apresuradamente antes de subir al tren.</div></div>
+      <div class="clue"><div class="cnum2">D</div><div class="cbody"><strong>Valentina Ríos</strong> dice que la última dosis de digitalina que le recetó a Montserrat fue hace <strong>seis meses</strong>. Pero hay una receta firmada por ella de hace <strong>tres semanas</strong> — en dosis doble a la habitual.</div></div>
+      <div class="clue"><div class="cnum2">E</div><div class="cbody"><strong>Nicolás Mayer</strong> dice haber estado dormido desde las 21:00. Sin embargo, el guardia nocturno lo vio "caminando por el pasillo hacia las 22:45 en ropa de calle, no en pijama".</div></div>
+      <div class="clue"><div class="cnum2">F</div><div class="cbody">El botón dorado encontrado en el piso coincide con el uniforme <strong>de gala del Ejército Argentino</strong>. Ibarra viajaba de civil, pero su uniforme de gala estaba en su valija según el inventario.</div></div>
+    </div>
+
+    <div class="card"><h3>Pistas falsas — cuidado</h3>
+      <div class="clue"><div class="cnum2">★</div><div class="cbody">La Dra. Ríos tiene el motivo más obvio (digitalina + deuda) pero fue <strong>deliberadamente montada</strong> como sospechosa principal. Alguien usó su historia como cortina de humo.</div></div>
+      <div class="clue"><div class="cnum2">★</div><div class="cbody">Graciela Funes actuó sola para robar los documentos, pero no mató a Montserrat. <strong>Sus movimientos encajan con el robo, no con el envenenamiento.</strong></div></div>
+    </div>
+  </div>
+
+  <!-- CRONOLOGÍA -->
+  <div id="s-cron" class="sec">
+    <h2 class="sh">Cronología</h2><hr class="sr">
+    <p class="ss">Jueves 4 de septiembre de 1952 · Expreso del Sur · Córdoba → Buenos Aires</p>
+    <div class="card"><div class="tline">
+      <div class="ti"><div class="ti-time">19:30 hs · Estación Córdoba</div><div class="ti-desc">Los cinco pasajeros abordan el tren. Montserrat sube con el maletín clasificado encadenado a su muñeca.</div></div>
+      <div class="ti"><div class="ti-time">20:30 hs</div><div class="ti-desc"><strong>Valentina Ríos</strong> visita a Montserrat en el compartimento 7 para su control médico diario. Permanece 20 minutos.</div></div>
+      <div class="ti"><div class="ti-time">21:00 hs</div><div class="ti-desc">Cena grupal en el vagón comedor. Los cinco comen juntos. Montserrat parece tenso y habla poco. <strong>Mayer</strong> sale antes que todos.</div></div>
+      <div class="ti"><div class="ti-time">21:45 hs</div><div class="ti-desc"><strong>Ibarra</strong> y <strong>Montserrat</strong> son vistos discutiendo en el pasillo. Montserrat dice en voz alta: "Mañana lo sabré todo".</div></div>
+      <div class="ti"><div class="ti-time">22:15 hs</div><div class="ti-desc">El mozo entrega coñac al compartimento 7. Ve a alguien de espaldas en el pasillo.</div></div>
+      <div class="ti"><div class="ti-time">22:30 hs</div><div class="ti-desc"><strong>Graciela Funes</strong> desaparece del vagón comedor. No hay registro de ella durante los siguientes 45 minutos.</div></div>
+      <div class="ti"><div class="ti-time">22:45 hs</div><div class="ti-desc">El guardia nocturno ve a <strong>Mayer</strong> caminando por el pasillo en ropa de calle.</div></div>
+      <div class="ti"><div class="ti-time">23:15 hs</div><div class="ti-desc">Última vez que alguien ve luz bajo la puerta del compartimento 7.</div></div>
+      <div class="ti"><div class="ti-time">06:15 hs · Llegada Retiro</div><div class="ti-desc">El mozo golpea el compartimento 7 para el desayuno. No hay respuesta. El guardia abre con llave maestra. Hallan el cuerpo.</div></div>
+    </div></div>
+  </div>
+
+  <!-- MAPA -->
+  <div id="s-mapa" class="sec">
+    <h2 class="sh">Mapa del vagón</h2><hr class="sr">
+    <p class="ss">Planta del vagón privado · Expreso del Sur · Vista superior esquemática</p>
+    <svg id="map-svg" viewBox="0 0 340 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;border:1px solid var(--border);background:#EBE2C8;display:block">
+      <!-- Vagón exterior -->
+      <rect x="10" y="10" width="320" height="200" rx="8" fill="#DDD5B8" stroke="#A88850" stroke-width="1.5"/>
+      <!-- Pasillo central -->
+      <rect x="10" y="95" width="320" height="30" fill="#F0E8D0" stroke="#C4A870" stroke-width=".5"/>
+      <text x="170" y="114" text-anchor="middle" font-family="Courier Prime,monospace" font-size="7" fill="#9A7840">PASILLO CENTRAL</text>
+      <!-- Compartimentos superiores -->
+      <rect x="20" y="15" width="58" height="76" rx="2" fill="#E8DFC0" stroke="#A88850" stroke-width="1"/>
+      <text x="49" y="34" text-anchor="middle" font-family="Playfair Display,serif" font-size="8" font-weight="700" fill="#221808">Comp. 3</text>
+      <text x="49" y="46" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6.5" fill="#6E5230">Funes</text>
+      <text x="49" y="57" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6" fill="#9A8050">SOS-001</text>
+      <rect x="82" y="15" width="58" height="76" rx="2" fill="#E8DFC0" stroke="#A88850" stroke-width="1"/>
+      <text x="111" y="34" text-anchor="middle" font-family="Playfair Display,serif" font-size="8" font-weight="700" fill="#221808">Comp. 4</text>
+      <text x="111" y="46" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6.5" fill="#6E5230">Ibarra</text>
+      <text x="111" y="57" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6" fill="#9A8050">SOS-002</text>
+      <rect x="144" y="15" width="58" height="76" rx="2" fill="#E8DFC0" stroke="#A88850" stroke-width="1"/>
+      <text x="173" y="34" text-anchor="middle" font-family="Playfair Display,serif" font-size="8" font-weight="700" fill="#221808">Comp. 5</text>
+      <text x="173" y="46" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6.5" fill="#6E5230">Ríos</text>
+      <text x="173" y="57" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6" fill="#9A8050">SOS-003</text>
+      <rect x="206" y="15" width="58" height="76" rx="2" fill="#E8DFC0" stroke="#A88850" stroke-width="1"/>
+      <text x="235" y="34" text-anchor="middle" font-family="Playfair Display,serif" font-size="8" font-weight="700" fill="#221808">Comp. 6</text>
+      <text x="235" y="46" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6.5" fill="#6E5230">Mayer</text>
+      <text x="235" y="57" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6" fill="#9A8050">SOS-004</text>
+      <!-- Compartimento víctima -->
+      <rect x="268" y="15" width="56" height="76" rx="2" fill="#C8201810" stroke="#7A1515" stroke-width="1.5"/>
+      <text x="296" y="34" text-anchor="middle" font-family="Playfair Display,serif" font-size="8" font-weight="700" fill="#7A1515">Comp. 7</text>
+      <text x="296" y="46" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6.5" fill="#7A1515">VÍCTIMA</text>
+      <text x="296" y="57" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6" fill="#7A1515">Montserrat</text>
+      <text x="296" y="68" text-anchor="middle" font-size="12">💀</text>
+      <!-- Compartimentos inferiores -->
+      <rect x="20" y="129" width="72" height="76" rx="2" fill="#E8DFC0" stroke="#A88850" stroke-width="1"/>
+      <text x="56" y="148" text-anchor="middle" font-family="Playfair Display,serif" font-size="8" font-weight="700" fill="#221808">Vagón Bar</text>
+      <text x="56" y="160" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6" fill="#6E5230">Mozo presente</text>
+      <text x="56" y="171" text-anchor="middle" font-size="10">🍾</text>
+      <rect x="98" y="129" width="72" height="76" rx="2" fill="#E8DFC0" stroke="#A88850" stroke-width="1"/>
+      <text x="134" y="148" text-anchor="middle" font-family="Playfair Display,serif" font-size="8" font-weight="700" fill="#221808">Comedor</text>
+      <text x="134" y="160" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6" fill="#6E5230">Cena 21:00 hs</text>
+      <text x="134" y="171" text-anchor="middle" font-size="10">🍽</text>
+      <rect x="176" y="129" width="72" height="76" rx="2" fill="#E8DFC0" stroke="#A88850" stroke-width="1"/>
+      <text x="212" y="148" text-anchor="middle" font-family="Playfair Display,serif" font-size="8" font-weight="700" fill="#221808">Baño</text>
+      <text x="212" y="160" text-anchor="middle" font-family="Courier Prime,monospace" font-size="6" fill="#6E5230">Acceso libre</text>
+      <!-- Pistas en el mapa -->
+      <circle cx="296" cy="87" r="5" fill="#7A1515" opacity=".8"/>
+      <text x="296" y="90" text-anchor="middle" font-size="6" fill="white" font-weight="700">1</text>
+      <!-- Flecha pasillo -->
+      <path d="M30 110 L310 110" stroke="#9A8050" stroke-width=".5" stroke-dasharray="3,3"/>
+      <!-- Puertas compartimentos superiores -->
+      <rect x="46" y="91" width="6" height="4" fill="#9A7840"/>
+      <rect x="108" y="91" width="6" height="4" fill="#9A7840"/>
+      <rect x="170" y="91" width="6" height="4" fill="#9A7840"/>
+      <rect x="232" y="91" width="6" height="4" fill="#9A7840"/>
+      <rect x="289" y="91" width="6" height="4" fill="#7A1515"/>
+      <!-- Leyenda -->
+      <rect x="14" y="198" width="6" height="6" fill="#7A1515" opacity=".7"/>
+      <text x="24" y="205" font-family="Courier Prime,monospace" font-size="6" fill="#6E5230">Escena del crimen</text>
+      <rect x="100" y="198" width="6" height="6" fill="#E8DFC0" stroke="#A88850" stroke-width="1"/>
+      <text x="110" y="205" font-family="Courier Prime,monospace" font-size="6" fill="#6E5230">Compartimento sospechoso</text>
+    </svg>
+    <div class="map-legend">
+      <div class="map-leg-item"><div class="map-leg-dot" style="background:#7A1515"></div>Compartimento víctima</div>
+      <div class="map-leg-item"><div class="map-leg-dot" style="background:#A88850"></div>Sospechosos</div>
+      <div class="map-leg-item"><div class="map-leg-dot" style="background:#9A7840"></div>Acceso pasillo</div>
+    </div>
+    <div class="card" style="margin-top:10px"><h3>Observaciones del mapa</h3>
+      <p>• El compartimento 7 está al final del vagón — solo accesible desde el pasillo central.<br>
+      • El pasillo tiene una sola entrada/salida hacia el resto del tren.<br>
+      • El guardia nocturno hace rondas cada 45 minutos — ventana de acceso sin vigilancia.<br>
+      • Los compartimentos 3 y 4 tienen la pared contigua al 7. Desde el 3, se puede escuchar conversaciones.</p>
+    </div>
+  </div>
+
+  <!-- DOCUMENTOS -->
+  <div id="s-docs" class="sec">
+    <h2 class="sh">Documentos</h2><hr class="sr">
+    <p class="ss">Evidencia documental hallada durante la investigación — autenticidad a verificar</p>
+
+    <div class="doc-card">
+      <div class="doc-title"><span class="doc-type">Carta</span> Carta de Montserrat a Funes</div>
+      <div class="doc-meta">Fecha: 14 de agosto de 1952 · Encontrada en el compartimento 3 · Entre las pertenencias de Funes</div>
+      <div class="doc-body">Graciela:
+
+Lamento comunicarte de manera formal lo que ya
+conversamos en privado. La autoría del Informe Final
+del Proyecto Cóndor quedará registrada únicamente
+bajo mi nombre. Tu contribución será reconocida en
+los agradecimientos de forma general.
+
+Entiendo que esto puede resultarte injusto. Pero
+la responsabilidad final —y los riesgos que asumí—
+me corresponden exclusivamente a mí.
+
+No te aconsejo impugnar esta decisión.
+
+                                    Dr. A. Montserrat</div>
+      <div class="doc-img-prompt">Black and white photograph of a handwritten letter on aged paper, 1950s Argentina, formal cursive script, slight coffee stain on corner, dramatic side lighting, film noir aesthetic, high contrast, no text visible — just the texture and mood of the document.</div>
+    </div>
+
+    <div class="doc-card">
+      <div class="doc-title"><span class="doc-type">Receta</span> Receta médica — Dra. Ríos</div>
+      <div class="doc-meta">Fecha: 15 de agosto de 1952 · Hallada en el maletín de Ibarra · Doblada, no en el expediente médico oficial</div>
+      <div class="doc-body">REPÚBLICA ARGENTINA — MINISTERIO DE SALUD
+Médico: Dra. Valentina Ríos  Mat. 18.447
+Paciente: Dr. Aurelio Montserrat
+
+Rx: Digoxina 0.50 mg
+    Tomar 1 comprimido cada 12 hs
+    Por 30 días
+
+Indicación: Arritmia — control intensivo
+
+Firma: V. Ríos            15/08/1952
+
+NOTA AL PIE (tachada a mano):
+"dosis terapéutica límite — NO REPETIR"</div>
+      <div class="doc-img-prompt">Aged Argentine medical prescription form from 1952, typed on typewriter, official government header, one handwritten note crossed out with ink, worn paper, slight yellowing, high detail photography, no legible text needed — documentary style, overhead flat lay.</div>
+    </div>
+
+    <div class="doc-card">
+      <div class="doc-title"><span class="doc-type">Telegrama</span> Telegrama cifrado — sin destinatario</div>
+      <div class="doc-meta">Fecha: 3 de septiembre de 1952 · Hallado dentro del forro del maletín de Mayer · Código no descifrado aún</div>
+      <div class="doc-body">URGENTE · CIFRADO NIVEL 3
+
+DESTINO: [REDACTADO]
+REMITENTE: AGENTE CÓNDOR-7
+
+"PAQUETE CONFIRMADO EN TRÁNSITO.
+ENTREGA PROGRAMADA RETIRO 06:30.
+PROTOCOLO LIMPIO SI HAY COMPLICACIONES.
+ESPEREN SEÑAL."
+
+REF: OPERACIÓN ALBA / PRIORIDAD MÁXIMA
+
+——————————————————
+[sello de goma ilegible]</div>
+      <div class="doc-img-prompt">Top secret telegram on yellow telegram paper, 1950s Argentina, typewritten text, red "URGENTE" rubber stamp, slightly crumpled, dramatic noir lighting from one side, high contrast black and white photography, cryptic feeling, spy thriller aesthetic.</div>
+    </div>
+
+    <div class="card">
+      <h3>Cómo generar las imágenes</h3>
+      <p>Cada documento tiene un prompt en inglés al pie. Para crear las imágenes:<br><br>
+      1. Copiá el prompt de cada documento<br>
+      2. Pegalo en <strong>DALL-E 3</strong> (ChatGPT Plus), <strong>Midjourney</strong> o <strong>Adobe Firefly</strong><br>
+      3. Descargá la imagen y reemplazá las iniciales en la etiqueta &lt;img&gt; de cada sospechoso<br><br>
+      Las imágenes generadas tienen estética de época (1950s) que encaja con el caso.</p>
+    </div>
+  </div>
+
+  <!-- AUDIO -->
+  <div id="s-audio" class="sec">
+    <h2 class="sh">Testimonios de audio</h2><hr class="sr">
+    <p class="ss">Grabaciones del interrogatorio preliminar · Comisaría de Retiro · 5 de septiembre de 1952</p>
+
+    <div class="audio-card">
+      <div class="audio-title"><span class="audio-badge">AUDIO 01</span> Ramón Lucero — mozo del vagón bar</div>
+      <div class="audio-transcript">"Yo serví el coñac como a las diez y cuarto de la noche, más o menos. Golpeé la puerta, la dejé entreabierta, lo puse en la mesita. El doctor estaba de espaldas, escribiendo. Cuando me fui al pasillo vi... una sombra, una persona que se metía rápido en uno de los compartimentos. No sé cuál. Era oscuro. Solo vi que era alto, o... bueno, puede que no tan alto. Con el tren moviéndose uno se confunde."</div>
+      <div class="audio-prompt">Narrate in first person as Ramón Lucero, a nervous Argentine train waiter from 1952. Voice: male, 50s, slightly trembling, working class Buenos Aires accent, hesitant pauses, breathing audible. Moderate pace, fearful undertone. This is a police testimony being recorded. Keep natural imperfections in speech.</div>
+    </div>
+
+    <div class="audio-card">
+      <div class="audio-title"><span class="audio-badge">AUDIO 02</span> Graciela Funes — primera declaración</div>
+      <div class="audio-transcript">"Estuve en el comedor hasta las once. Si el mozo no me recuerda es porque hay mucha gente. Yo tomé té, no pedí nada especial. Aurelio y yo teníamos diferencias profesionales, sí, pero eso no me convierte en... Mire, él me robó ocho años de trabajo. Eso es un hecho. Pero yo no lo maté. Yo fui a buscar lo que era mío. Eso es todo lo que voy a decir sin un abogado presente."</div>
+      <div class="audio-prompt">Narrate in first person as Graciela Funes, an Argentine female physicist in her 40s giving a police statement in 1952. Voice: educated, controlled anger barely contained, upper-middle class Buenos Aires accent, clipped sentences, defensive. She's hiding something but not the murder. Slightly theatrical in her indignation.</div>
+    </div>
+
+    <div class="audio-card">
+      <div class="audio-title"><span class="audio-badge">AUDIO 03</span> Guardia nocturno — Jorge Páez</div>
+      <div class="audio-transcript">"Hice mi ronda a las diez y cuarenta y cinco, como siempre. Vi al señor del seis —el secretario— caminando por el pasillo. Le pregunté si necesitaba algo, me dijo que no, que iba al baño. Vestido normal, no en pijama. Eso me pareció raro pero no dije nada. Mi ronda siguiente fue a las once y media. Todo tranquilo. La puerta del siete, cerrada. Sin luz abajo de la puerta."</div>
+      <div class="audio-prompt">Narrate in first person as Jorge Páez, an Argentine night train guard, 60s, giving a police statement in 1952. Voice: gravelly, tired, matter-of-fact, low-income Buenos Aires accent, very literal, not trying to interpret what he saw, just reporting facts. Slight fatigue in voice. Old-fashioned speech patterns.</div>
+    </div>
+
+    <div class="card">
+      <h3>Cómo generar los audios</h3>
+      <p>1. Ir a <strong>ElevenLabs.io</strong> (plan gratuito disponible)<br>
+      2. Crear una voz nueva o usar una de las voces predefinidas en español<br>
+      3. En el campo de texto, pegar la transcripción de cada testimonio<br>
+      4. Ajustar el "stability" bajo y "clarity" alto para voz más humana<br>
+      5. Descargar el MP3 y reproducirlo durante el juego<br><br>
+      Los prompts de caracterización de voz son para que le expliques a ElevenLabs cómo debe sonar cada personaje usando su función "Voice Design".</p>
+    </div>
+  </div>
+
+  <!-- ROLES -->
+  <div id="s-roles" class="sec">
+    <h2 class="sh">Tu rol</h2><hr class="sr">
+    <p class="ss">Pistas exclusivas asignadas a tu detective — solo vos las ves</p>
+    <div id="role-content">
+      <div class="card"><h3>Cargando tu rol...</h3><p>Conectando con el servidor. Si esto persiste, recargá la página.</p></div>
+    </div>
+  </div>
+
+  <!-- TABLERO -->
+  <div id="s-tablero" class="sec">
+    <h2 class="sh">Tablero</h2><hr class="sr">
+    <p class="ss">Hallazgos compartidos — cualquier detective puede publicar</p>
+    <div class="board-add">
+      <input class="board-input" type="text" id="board-input" placeholder="Publicar un hallazgo o teoría..." maxlength="200">
+      <button class="board-send" onclick="addFinding()">+ Publicar</button>
+    </div>
+    <div id="pinned-section" style="display:none">
+      <div class="pin-label">📌 Hallazgos clave</div>
+      <div id="pinned-list"></div>
+    </div>
+    <div id="findings-list"><div style="text-align:center;font-size:.76rem;color:var(--sepia);padding:1rem;font-style:italic">El tablero está vacío. ¡Publicá el primer hallazgo!</div></div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="s-chat" class="sec">
+    <h2 class="sh">Chat</h2><hr class="sr">
+    <p class="ss">Canal entre detectives — debatí pistas y teorías</p>
+    <div class="chat-wrap">
+      <div class="chat-msgs" id="chat-msgs">
+        <div style="text-align:center;font-size:.74rem;color:var(--sepia);padding:1rem;font-style:italic">Canal activo. Compartí lo que encontraste.</div>
+      </div>
+      <div class="chat-input-row">
+        <input class="chat-in" type="text" id="chat-in" placeholder="Escribí tu mensaje..." maxlength="200" onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="chat-send" onclick="sendChat()">Enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERROGATORIO -->
+  <div id="s-interr" class="sec">
+    <h2 class="sh">Interrogatorio</h2><hr class="sr">
+    <p class="ss">Interrogá a cualquier sospechoso — la IA responde en personaje</p>
+    <div class="interrogation-intro">Los sospechosos pueden mentir. Presioná con contradicciones y observá sus reacciones. Lo que digás en el interrogatorio no se comparte automáticamente con tu equipo — publicá los hallazgos importantes en el Tablero.</div>
+    <div class="interr-select">
+      <button class="interr-btn" onclick="selectSuspect('Graciela Funes','Física nuclear. Robó documentos pero jura no haber matado. Fría, calculadora, resentida con Montserrat por el plagio. Sabe que la van a atrapar por el robo.')">Funes</button>
+      <button class="interr-btn" onclick="selectSuspect('Cnel. Ibarra','Oficial de inteligencia. El verdadero culpable del asesinato, actuó por órdenes de una potencia extranjera. Entrenado para mentir bajo presión. Tiene coartada preparada pero el botón lo compromete.')">Ibarra</button>
+      <button class="interr-btn" onclick="selectSuspect('Dra. Ríos','Médica. Firmó la receta pero no mató a Montserrat — la receta fue robada y usada sin su conocimiento. Genuinamente asustada. Sabe que la evidencia la incrimina aunque sea inocente del asesinato.')">Dra. Ríos</button>
+      <button class="interr-btn" onclick="selectSuspect('Nicolás Mayer','Agente encubierto extranjero. Cómplice de Ibarra: robó los documentos del maletín tras el asesinato y los entregó en Retiro. No mató pero coordinó el operativo. Identidad falsa. Muy evasivo.')">Mayer</button>
+    </div>
+    <div class="interr-window" id="interr-window">
+      <div style="text-align:center;color:#3A2810;font-size:.76rem;padding:2rem;font-style:italic">Elegí un sospechoso para comenzar el interrogatorio</div>
+    </div>
+  </div>
+
+  <!-- VOTOS -->
+  <div id="s-votos" class="sec">
+    <h2 class="sh">Veredicto</h2><hr class="sr">
+    <p class="ss">¿Quién mató al Dr. Montserrat? ¿Hubo cómplice?</p>
+    <div class="card"><h3>Pregunta 1 — El asesino</h3>
+      <div class="vote-grid" id="vote-grid-1">
+        <button class="vote-btn" onclick="castVote(1,'Graciela Funes')">Graciela<br>Funes</button>
+        <button class="vote-btn" onclick="castVote(1,'Cnel. Ibarra')">Cnel.<br>Ibarra</button>
+        <button class="vote-btn" onclick="castVote(1,'Dra. Ríos')">Dra.<br>Ríos</button>
+        <button class="vote-btn" onclick="castVote(1,'Nicolás Mayer')">Nicolás<br>Mayer</button>
+      </div>
+      <div class="vote-results"><h4>Votos en tiempo real</h4><div id="vbars-1"></div><div class="vnote" id="vnote-1">Sin votos aún</div></div>
+    </div>
+    <div class="card"><h3>Pregunta 2 — ¿Hubo cómplice?</h3>
+      <div class="vote-grid" id="vote-grid-2">
+        <button class="vote-btn" onclick="castVote(2,'Sí — Mayer')">Sí — Mayer</button>
+        <button class="vote-btn" onclick="castVote(2,'Sí — Funes')">Sí — Funes</button>
+        <button class="vote-btn" onclick="castVote(2,'Sí — Ríos')">Sí — Ríos</button>
+        <button class="vote-btn" onclick="castVote(2,'No hubo cómplice')">No hubo<br>cómplice</button>
+      </div>
+      <div class="vote-results"><h4>Votos en tiempo real</h4><div id="vbars-2"></div><div class="vnote" id="vnote-2">Sin votos aún</div></div>
+    </div>
+  </div>
+
+  <!-- SOLUCIÓN -->
+  <div id="s-solucion" class="sec">
+    <h2 class="sh">Solución</h2><hr class="sr">
+    <p class="ss">Solo abrir cuando todo el equipo haya votado</p>
+    <div class="envelope">
+      <span class="env-icon">✉</span>
+      <h3>Sobre sellado — Veredicto final</h3>
+      <p>¿Todos votaron en la sección anterior? ¿El equipo llegó a un consenso? Entonces rompan el sello.</p>
+      <button class="reveal-btn" onclick="document.getElementById('sol').style.display='block';this.style.display='none'">Romper el sello →</button>
+      <div class="sol-reveal" id="sol">
+        <h4>El asesino: Coronel Ricardo Ibarra</h4>
+        <p>Ibarra actuó bajo órdenes de una organización de inteligencia extranjera que financiaba una facción dentro del Ejército Argentino. Cuando Montserrat le comunicó que había descubierto la filtración y que presentaría el informe en Buenos Aires, Ibarra recibió la orden de eliminarlo. Usó la digitalina del maletín médico que llevaba expresamente para ese fin —conocía la arritmia de Montserrat y sabía que el veneno imitaría un infarto natural. Entró al compartimento 7 usando una llave duplicada que le había conseguido Mayer semanas antes, bajo el pretexto de revisar "protocolos de seguridad del maletín". Envenenó el coñac entre las 22:15 y las 22:45, cuando el guardia nocturno no estaba en el pasillo. El botón de su uniforme de gala cayó durante el forcejeo cuando le quitó la cadena del maletín a Montserrat ya inconsciente.</p>
+        <div class="twist">Graciela Funes robó los documentos del maletín, pero no mató a Montserrat. Entró al compartimento después de que Ibarra lo envenenara, cuando la víctima ya estaba inconsciente, y se llevó los archivos del Proyecto Cóndor. Ibarra no sabía que Funes iba a hacer eso — fue una coincidencia que lo complicó. Mayer era el agente que coordinó el operativo desde afuera: falsificó su identidad, consiguió la llave duplicada y entregó los documentos que Funes robó (sin saberlo) en la estación Retiro. La Dra. Ríos fue deliberadamente incriminada: Ibarra robó la receta de su cartera durante la cena y la plantó en su propio maletín para que los investigadores la encontraran y se enfocaran en ella.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer><strong>Expediente #2031 · El Tren de Medianoche</strong><br>Juego colaborativo para 4 detectives · Argentina, 1952</footer>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bnav">
+  <button class="nb on" onclick="nav('caso',this)"><span class="ni">📋</span>Caso</button>
+  <button class="nb" onclick="nav('sosp',this)"><span class="ni">👤</span>Sospec.</button>
+  <button class="nb" onclick="nav('pist',this)"><span class="ni">🔍</span>Pistas</button>
+  <button class="nb" onclick="nav('mapa',this)"><span class="ni">🗺</span>Mapa</button>
+  <button class="nb" onclick="nav('roles',this)"><span class="ni">🎭</span>Mi rol</button>
+  <button class="nb" onclick="nav('tablero',this)"><span class="ni">📌</span>Tablero<span class="nbadge" id="b-tablero">0</span></button>
+  <button class="nb" onclick="nav('chat',this)"><span class="ni">💬</span>Chat<span class="nbadge" id="b-chat">0</span></button>
+  <button class="nb" onclick="nav('interr',this)"><span class="ni">🎙</span>Interr.</button>
+  <button class="nb" onclick="nav('votos',this)"><span class="ni">🗳</span>Votos</button>
+  <button class="nb" onclick="nav('solucion',this)"><span class="ni">✉</span>Sol.</button>
+</nav>
+
+<script>
+// ══ CONFIG ══
+const ROLES = [
+  {
+    name: 'Inspector Forense',
+    short: 'Forense',
+    desc: 'Analizás evidencia física, causa de muerte y toxicología.',
+    secret: `• La digitalina en el coñac estaba disuelta en alcohol puro — requiere preparación con conocimiento farmacológico o médico.\n• La dosis hallada es 4 veces la dosis terapéutica de Montserrat. Quien la midió conocía su historial exacto.\n• El reloj adelantado 40 minutos es una maniobra deliberada: el asesino quería distorsionar la línea de tiempo oficial.\n• Las cerraduras del maletín fueron forzadas con un instrumento de precisión militar — un bolígrafo táctico o herramienta similar.`
+  },
+  {
+    name: 'Investigador de Campo',
+    short: 'Campo',
+    desc: 'Reconstruís movimientos y interrogás testigos en el terreno.',
+    secret: `• El guardia Páez vio a Mayer en el pasillo a las 22:45 — 30 minutos después de que el mozo entregara el coñac. Ventana perfecta para retirar el maletín sin que la víctima pudiera resistir.\n• El compartimento 3 (Funes) tiene una puerta que rechina al abrirse. El mozo lo oyó rechinar a las 22:30, no a las 23:00 como ella declara.\n• La valija de Ibarra fue revisada en Córdoba: además del maletín médico, tenía un kit de herramientas pequeñas que "olvidó" mencionar.\n• Mayer compró su pasaje 48 horas antes del viaje. Los otros cuatro llevan semanas con sus reservas.`
+  },
+  {
+    name: 'Analista Legal',
+    short: 'Legal',
+    desc: 'Revisás documentos, financiero y vínculos institucionales.',
+    secret: `• La receta encontrada en el maletín de Ibarra tiene una irregularidad: el número de matrícula de la Dra. Ríos es correcto pero la farmacia de expendio no existe en ningún registro oficial de la provincia.\n• El telegrama cifrado usa un código de la Segunda Guerra Mundial conocido como "ADFGVX" — asociado históricamente con inteligencia alemana y sus redes en Argentina post-1945.\n• Montserrat tenía un seguro de vida por $500.000 pesos. Beneficiaria: su secretaria anterior. Mayer reemplazó a esa secretaria hace 18 meses — justo después de que Ibarra fuera asignado al Proyecto Cóndor.\n• Los "empleadores anteriores" de Mayer corresponden a direcciones que hoy son edificios del Estado — posibles tapas de operaciones de inteligencia.`
+  },
+  {
+    name: 'Psicólogo Criminal',
+    short: 'Psicólogo',
+    desc: 'Analizás comportamientos, mentiras y perfiles emocionales.',
+    secret: `• Durante la cena, Ibarra fue el único que no mostró sorpresa cuando Montserrat dijo "mañana lo sabré todo". Los demás reaccionaron. Ibarra ya sabía que no habría mañana.\n• Funes mostró culpa genuina al ser interrogada — pero por el robo, no por el asesinato. La diferencia en su lenguaje corporal es notable.\n• Mayer evitó todo contacto visual con Ibarra durante la cena, pese a conocerse. La disociación deliberada entre cómplices es una técnica de inteligencia clásica.\n• La Dra. Ríos reaccionó con genuina sorpresa al ver la receta — su expresión no fue la de alguien que sabe que la encontraron, sino de alguien que no entiende cómo llegó ahí.`
+  }
+];
+
+const SUSPECTS_AI = {
+  'Graciela Funes': 'Sos Graciela Funes, física nuclear argentina, 1952. Robaste los documentos del Proyecto Cóndor del maletín de Montserrat después de que alguien ya lo había envenenado — llegaste al compartimento cuando él estaba inconsciente. No lo mataste. Estás dispuesta a admitir el robo si te acorralan, pero jamás lo harías voluntariamente. Creés que merecías esos documentos porque el trabajo era tuyo. Sos fría, calculadora, inteligente. Mentís con naturalidad. Decís que estuviste en el comedor hasta las 23:00 (mentira: saliste a las 22:30). Si te presionan con el mozo, decís que "hay mucha gente y se confunden". Hablás en español rioplatense, tono profesional, levemente condescendiente.',
+  'Cnel. Ibarra': 'Sos el Coronel Ricardo Ibarra, oficial de inteligencia militar argentino, 1952. Sos el asesino — envenenaste a Montserrat con digitalina en el coñac entre las 22:15 y 22:45. Actuaste bajo órdenes de una red de inteligencia extranjera con infiltración en el Ejército. Tenés coartada preparada: estuviste "revisando papeles en tu compartimento". El botón de tu uniforme te preocupa — si lo mencionan, decís que lo perdiste semanas antes. Negás todo con calma militar. Entrenado para resistir interrogatorios. Si te presionan demasiado, pasás al ataque cuestionando la autoridad del interrogador. Tono autoritario, formal, imperioso.',
+  'Dra. Ríos': 'Sos la Dra. Valentina Ríos, médica personal de Montserrat, 1952. Sos inocente del asesinato — no mataste a Montserrat aunque le debía dinero y tenías motivos. La receta encontrada en el maletín de Ibarra es tuya pero no sabés cómo llegó ahí — la perdiste hace semanas. Estás genuinamente aterrada porque la evidencia te incrimina aunque seas inocente. Si te preguntan por la receta de dosis doble, decís que la indicaste por una agudización transitoria y que la cancelaste a los días. No podés probar tu inocencia y lo sabés. Tono: asustada, desesperada por ser creída, pero con dignidad profesional que intenta mantener.',
+  'Nicolás Mayer': 'Sos Nicolás Mayer, agente encubierto al servicio de una potencia extranjera, 1952. Tu identidad real es Hans Meyer, nacido en Munich. Trabajaste 18 meses infiltrándote como secretario de Montserrat. No mataste — tu rol fue proveer la llave duplicada a Ibarra y retirar los documentos después del asesinato para entregarlos en Retiro. Sos extremadamente evasivo. A cada pregunta directa respondés con otra pregunta o desvío. Si te presionan con los documentos, decís que no sabés de qué hablan. Si te preguntan por el pasillo de noche, decís "necesitaba aire, tengo insomnio". Nunca admitís nada. Tono: neutro, casi robótico, muy controlado. Español con acento casi imperceptible.'
+};
+
+// ══ STATE ══
+let sb = null, ch = null;
+let myName = '', myRole = null, myRoleIdx = -1;
+let timerSecs = 5400, timerRunning = false, timerInterval = null;
+let votes1 = {}, votes2 = {};
+let unreadChat = 0, unreadBoard = 0;
+let currentSection = 'caso';
+let presenceMap = {};
+let interrSuspect = null, interrHistory = [];
+let sbUrl = '', sbKey = '';
+
+// ══ JOIN ══
+async function joinGame() {
+  const name = document.getElementById('p-name').value.trim();
+  const url  = document.getElementById('sb-url').value.trim();
+  const key  = document.getElementById('sb-key').value.trim();
+  const err  = document.getElementById('s-err');
+  if (!name) return err.textContent = 'Ingresá tu nombre.';
+  if (!url.startsWith('https://')) return err.textContent = 'URL de Supabase inválida.';
+  if (key.length < 20) return err.textContent = 'Anon key inválida.';
+  err.textContent = 'Conectando...';
+  document.getElementById('join-btn').disabled = true;
+  try {
+    sb = supabase.createClient(url, key);
+    sbUrl = url; sbKey = key;
+    myName = name;
+    await initRealtime();
+    document.getElementById('setup').style.display = 'none';
+    document.getElementById('waiting').style.display = 'flex';
+  } catch(e) {
+    err.textContent = 'Error de conexión. Verificá las credenciales.';
+    document.getElementById('join-btn').disabled = false;
+  }
+}
+
+// ══ REALTIME ══
+async function initRealtime() {
+  ch = sb.channel('tren-2031');
+
+  ch.on('broadcast', { event: 'chat' }, ({ payload }) => {
+    appendChat(payload, false);
+    if (currentSection !== 'chat') { unreadChat++; updateBadge('b-chat', unreadChat); }
+  });
+  ch.on('broadcast', { event: 'finding' }, ({ payload }) => {
+    prependFinding(payload, false);
+    if (currentSection !== 'tablero') { unreadBoard++; updateBadge('b-tablero', unreadBoard); }
+  });
+  ch.on('broadcast', { event: 'pin' }, ({ payload }) => { togglePinUI(payload.id, payload.pinned); });
+  ch.on('broadcast', { event: 'vote' }, ({ payload }) => {
+    if (payload.q === 1) votes1[payload.name] = payload.choice;
+    else votes2[payload.name] = payload.choice;
+    renderVotes();
+  });
+  ch.on('broadcast', { event: 'timer' }, ({ payload }) => {
+    timerSecs = payload.secs;
+    if (payload.action === 'start') startTimerLocal();
+    else if (payload.action === 'pause') pauseTimerLocal();
+    else if (payload.action === 'reset') { pauseTimerLocal(); timerSecs = 5400; updateTimerDisplay(); document.getElementById('tbtn').textContent = 'Iniciar'; }
+    updateTimerDisplay();
+  });
+  ch.on('broadcast', { event: 'player_join' }, ({ payload }) => {
+    presenceMap[payload.name] = payload;
+    updatePresence(); updateWaiting(); assignRole();
+  });
+
+  await ch.subscribe(async (s) => {
+    if (s === 'SUBSCRIBED') {
+      // Register in DB
+      await sb.from('players').upsert({ name: myName, section: 'caso', last_seen: new Date().toISOString() }, { onConflict: 'name' });
+      // Announce to others
+      await ch.send({ type: 'broadcast', event: 'player_join', payload: { name: myName, section: 'caso' } });
+      // Load existing players
+      await loadPlayers();
+      await loadHistory();
+    }
+  });
+
+  // Heartbeat every 15s
+  setInterval(async () => {
+    try {
+      await sb.from('players').upsert({ name: myName, section: currentSection, last_seen: new Date().toISOString() }, { onConflict: 'name' });
+      if (ch) await ch.send({ type: 'broadcast', event: 'player_join', payload: { name: myName, section: currentSection } });
+    } catch(e) {}
+  }, 15000);
+}
+
+async function loadPlayers() {
+  try {
+    const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const { data } = await sb.from('players').select('*').gte('last_seen', since);
+    if (data) {
+      data.forEach(p => { presenceMap[p.name] = p; });
+      updatePresence(); updateWaiting(); assignRole();
+    }
+  } catch(e) { console.log('loadPlayers:', e.message); }
+}
+
+async function loadHistory() {
+  try {
+    const { data: chatData } = await sb.from('chat_messages').select('*').order('created_at', { ascending: true }).limit(60);
+    if (chatData) chatData.forEach(m => appendChat(m, false));
+    const { data: bData } = await sb.from('board_findings').select('*').order('created_at', { ascending: false }).limit(40);
+    if (bData) bData.forEach(f => prependFinding(f, false));
+    const { data: vData } = await sb.from('votes').select('*');
+    if (vData) vData.forEach(v => { if (v.q===1) votes1[v.player_name]=v.choice; else votes2[v.player_name]=v.choice; });
+    renderVotes();
+  } catch(e) { console.log('History load:', e.message); }
+}
+
+// ══ ROLE ASSIGNMENT ══
+function assignRole() {
+  if (myRoleIdx >= 0) return;
+  const players = Object.keys(presenceMap).sort();
+  const idx = players.indexOf(myName);
+  if (idx >= 0 && idx < 4) {
+    myRoleIdx = idx;
+    myRole = ROLES[idx];
+    document.getElementById('my-tag').innerHTML = `<span>${myName}</span> · ${myRole.name}`;
+    renderRoleContent();
+    updateWaiting();
+  }
+}
+
+function renderRoleContent() {
+  if (!myRole) return;
+  document.getElementById('role-content').innerHTML = `
+    <div class="rcard">
+      <div class="rnum">Tu rol</div>
+      <div class="rtitle">${myRole.name}</div>
+      <div class="rdesc">${myRole.desc}</div>
+      <div class="rsecret">${myRole.secret.replace(/\n/g,'<br>')}</div>
+    </div>
+    <div class="card"><h3>Instrucciones</h3>
+      <p>• Estas pistas son <strong>exclusivas tuyas</strong>. Compartílas en el chat o tablero cuando lo considerés oportuno.<br>
+      • Tu objetivo es aportar tu perspectiva única para resolver el caso en equipo.<br>
+      • Podés interrogar sospechosos y publicar lo que descubrís en el Tablero.</p>
+    </div>`;
+}
+
+// ══ WAITING ROOM ══
+function updateWaiting() {
+  const players = Object.keys(presenceMap).sort().slice(0, 4);
+  for (let i = 0; i < 4; i++) {
+    const slot = document.getElementById('slot-' + i);
+    const nameEl = document.getElementById('sn-' + i);
+    if (players[i]) {
+      slot.classList.add('filled');
+      nameEl.textContent = players[i];
+      nameEl.className = 'slot-name';
+    } else {
+      slot.classList.remove('filled');
+      nameEl.textContent = 'Esperando...';
+      nameEl.className = 'slot-name empty';
+    }
+  }
+  if (myRole) {
+    document.getElementById('my-role-box').innerHTML = `<strong>Tu rol asignado</strong>${myRole.name} — Detective ${myRoleIdx + 1}<br><em style="font-size:.7rem;color:#6A5030">${myRole.desc}</em>`;
+  }
+  if (players.length >= 4) {
+    setTimeout(() => {
+      document.getElementById('waiting').style.display = 'none';
+    }, 1500);
+  }
+}
+
+// ══ PRESENCE BAR ══
+function updatePresence() {
+  const bar = document.getElementById('presence');
+  bar.innerHTML = '';
+  Object.values(presenceMap).forEach(p => {
+    const chip = document.createElement('div');
+    chip.className = 'pc on';
+    const role = ROLES[Object.keys(presenceMap).sort().indexOf(p.name)];
+    const rShort = role ? role.short : '?';
+    chip.innerHTML = `<div class="d"></div><span>${p.name} <span class="tab">${rShort}${p.section ? ' · ' + p.section : ''}</span></span>`;
+    bar.appendChild(chip);
+  });
+  if (!bar.children.length) bar.innerHTML = '<span style="font-size:8px;color:#3A2810">Conectando...</span>';
+}
+
+// ══ NAVIGATION ══
+function nav(id, btn) {
+  document.querySelectorAll('.sec').forEach(s => s.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('on'));
+  document.getElementById('s-' + id).classList.add('on');
+  btn.classList.add('on');
+  currentSection = id;
+  document.getElementById('scroll').scrollTo({ top: 0, behavior: 'smooth' });
+  if (id === 'chat') { unreadChat = 0; updateBadge('b-chat', 0); }
+  if (id === 'tablero') { unreadBoard = 0; updateBadge('b-tablero', 0); }
+  if (ch) {
+    ch.send({ type: 'broadcast', event: 'section', payload: { name: myName, section: id } });
+    ch.track({ name: myName, section: id });
+  }
+}
+
+// ══ TIMER ══
+function pad(n) { return String(n).padStart(2,'0'); }
+function updateTimerDisplay() {
+  const m = Math.floor(timerSecs/60), s = timerSecs%60;
+  const el = document.getElementById('timer');
+  el.textContent = pad(m)+':'+pad(s);
+  el.className = 'td' + (timerSecs < 300 ? ' urg' : '');
+}
+function startTimerLocal() {
+  if (timerRunning) return;
+  timerRunning = true;
+  document.getElementById('tbtn').textContent = 'Pausar';
+  timerInterval = setInterval(() => {
+    if (timerSecs > 0) { timerSecs--; updateTimerDisplay(); }
+    else { pauseTimerLocal(); document.getElementById('tbtn').textContent = 'Terminó'; }
+  }, 1000);
+}
+function pauseTimerLocal() {
+  clearInterval(timerInterval); timerRunning = false;
+  document.getElementById('tbtn').textContent = 'Reanudar';
+}
+function syncTimer(action) {
+  if (action === 'toggle') {
+    if (timerRunning) { pauseTimerLocal(); if (ch) ch.send({ type:'broadcast', event:'timer', payload:{ action:'pause', secs: timerSecs } }); }
+    else { startTimerLocal(); if (ch) ch.send({ type:'broadcast', event:'timer', payload:{ action:'start', secs: timerSecs } }); }
+  } else if (action === 'reset') {
+    pauseTimerLocal(); timerSecs = 5400; updateTimerDisplay();
+    document.getElementById('tbtn').textContent = 'Iniciar';
+    if (ch) ch.send({ type:'broadcast', event:'timer', payload:{ action:'reset', secs: 5400 } });
+  }
+}
+updateTimerDisplay();
+
+// ══ CHAT ══
+function updateBadge(id, n) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (n > 0) { el.textContent = n > 9 ? '9+' : n; el.classList.add('show'); }
+  else el.classList.remove('show');
+}
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtTime(iso) {
+  try { return new Date(iso).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}); } catch { return ''; }
+}
+
+function appendChat(msg, scroll=true) {
+  const c = document.getElementById('chat-msgs');
+  const isMine = (msg.player_name||msg.name) === myName;
+  const name = msg.player_name||msg.name||'?';
+  const pidx = Object.keys(presenceMap).sort().indexOf(name);
+  const role = pidx >= 0 ? ROLES[pidx]?.short || '' : '';
+  const div = document.createElement('div');
+  div.className = 'cmsg' + (isMine ? ' mine' : '');
+  div.innerHTML = `<div class="cmsg-author">${esc(name)} <span class="rl">· ${role}</span></div><div class="cmsg-text">${esc(msg.message||msg.text||'')}</div><div class="cmsg-time">${fmtTime(msg.created_at)}</div>`;
+  c.appendChild(div);
+  if (scroll) c.scrollTop = c.scrollHeight;
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-in');
+  const text = input.value.trim();
+  if (!text || !myName) return;
+  input.value = '';
+  const msg = { player_name: myName, message: text, created_at: new Date().toISOString() };
+  appendChat(msg, true);
+  if (ch) ch.send({ type:'broadcast', event:'chat', payload: msg });
+  if (sb) sb.from('chat_messages').insert({ player_name: myName, message: text }).catch(()=>{});
+}
+
+// ══ BOARD ══
+const findingsMap = {};
+
+function prependFinding(f, scroll=true) {
+  const id = f.id || f.local_id || Date.now();
+  if (findingsMap[id]) return;
+  findingsMap[id] = true;
+  const isMine = (f.player_name||f.name) === myName;
+  const pidx = Object.keys(presenceMap).sort().indexOf(f.player_name||f.name||'');
+  const role = pidx >= 0 ? ROLES[pidx]?.short || '' : '';
+  const list = document.getElementById('findings-list');
+  // Remove empty state
+  const empty = list.querySelector('[data-empty]');
+  if (empty) empty.remove();
+  const div = document.createElement('div');
+  div.className = 'finding' + (isMine ? ' mine' : '');
+  div.dataset.fid = id;
+  div.innerHTML = `<div class="finding-pin ${f.pinned?'pinned':''}" onclick="pinFinding('${id}',this)">📌</div><div class="finding-author">${esc(f.player_name||f.name||'?')} <span class="role">· ${role}</span></div><div class="finding-text">${esc(f.text||f.finding||'')}</div><div class="finding-time">${fmtTime(f.created_at)}</div>`;
+  list.insertBefore(div, list.firstChild);
+  if (f.pinned) addToPinned(id, f.text||f.finding||'', f.player_name||f.name||'?');
+}
+
+function addToPinned(id, text, author) {
+  const pinned = document.getElementById('pinned-list');
+  document.getElementById('pinned-section').style.display = 'block';
+  if (document.querySelector(`[data-pid="${id}"]`)) return;
+  const div = document.createElement('div');
+  div.className = 'pin-strip';
+  div.dataset.pid = id;
+  div.innerHTML = `<span style="font-size:.72rem;color:var(--ink)">${esc(text)}</span> <span style="font-size:8px;color:var(--sepia)">— ${esc(author)}</span>`;
+  pinned.appendChild(div);
+}
+
+function togglePinUI(id, pinned) {
+  const el = document.querySelector(`[data-fid="${id}"] .finding-pin`);
+  if (el) el.className = 'finding-pin' + (pinned ? ' pinned' : '');
+}
+
+function pinFinding(id, el) {
+  const isPinned = !el.classList.contains('pinned');
+  el.className = 'finding-pin' + (isPinned ? ' pinned' : '');
+  if (ch) ch.send({ type:'broadcast', event:'pin', payload:{ id, pinned: isPinned } });
+  if (isPinned) {
+    const fDiv = document.querySelector(`[data-fid="${id}"]`);
+    if (fDiv) {
+      const text = fDiv.querySelector('.finding-text')?.textContent || '';
+      const author = fDiv.querySelector('.finding-author')?.textContent?.split('·')[0]?.trim() || '';
+      addToPinned(id, text, author);
+    }
+  }
+}
+
+async function addFinding() {
+  const input = document.getElementById('board-input');
+  const text = input.value.trim();
+  if (!text || !myName) return;
+  input.value = '';
+  const f = { player_name: myName, text, finding: text, pinned: false, created_at: new Date().toISOString(), local_id: Date.now() };
+  prependFinding(f, true);
+  if (ch) ch.send({ type:'broadcast', event:'finding', payload: f });
+  if (sb) sb.from('board_findings').insert({ player_name: myName, text, pinned: false }).catch(()=>{});
+}
+
+// ══ VOTES ══
+const SUSPECTS_LIST = ['Graciela Funes','Cnel. Ibarra','Dra. Ríos','Nicolás Mayer'];
+const COMPLICE_LIST = ['Sí — Mayer','Sí — Funes','Sí — Ríos','No hubo cómplice'];
+
+function castVote(q, choice) {
+  if (q===1) votes1[myName] = choice; else votes2[myName] = choice;
+  document.querySelectorAll(`#vote-grid-${q} .vote-btn`).forEach(b => {
+    b.classList.toggle('selected', b.textContent.replace(/\s+/g,' ').trim().includes(choice.split(' ')[0]) || b.textContent.includes(choice));
+  });
+  renderVotes();
+  if (ch) ch.send({ type:'broadcast', event:'vote', payload:{ name: myName, q, choice } });
+  if (sb) sb.from('votes').upsert({ player_name: myName, q, choice }, { onConflict: 'player_name,q' }).catch(()=>{});
+}
+
+function renderVotes() {
+  renderVoteSet(votes1, SUSPECTS_LIST, 'vbars-1', 'vnote-1');
+  renderVoteSet(votes2, COMPLICE_LIST, 'vbars-2', 'vnote-2');
+}
+
+function renderVoteSet(votes, opts, barsId, noteId) {
+  const total = Object.keys(votes).length;
+  const counts = {}; const byWho = {};
+  opts.forEach(o => { counts[o]=0; byWho[o]=[]; });
+  Object.entries(votes).forEach(([p,c]) => { if (counts[c]!==undefined) { counts[c]++; byWho[c].push(p); } });
+  document.getElementById(barsId).innerHTML = opts.map(o => {
+    const pct = total > 0 ? Math.round((counts[o]/total)*100) : 0;
+    return `<div class="vbar"><div class="vbar-label"><span>${o}</span><span>${counts[o]}</span></div><div class="vbar-track"><div class="vbar-fill" style="width:${pct}%"></div></div><div class="vbar-who">${byWho[o].join(', ')||'—'}</div></div>`;
+  }).join('');
+  document.getElementById(noteId).textContent = `${total} de 4 detectives votaron`;
+}
+
+// ══ INTERROGATION ══
+function selectSuspect(name, profile) {
+  interrSuspect = { name, profile };
+  interrHistory = [];
+  document.querySelectorAll('.interr-btn').forEach(b => b.classList.toggle('active', b.textContent.trim() === name.split(' ')[0] || b.textContent.includes(name.split(' ').slice(-1)[0])));
+  document.getElementById('interr-window').innerHTML = `
+    <div class="interr-header">
+      <div class="interr-photo">${name.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
+      <div><div class="interr-name">${name}</div><div class="interr-role2">Sospechoso/a · Interrogatorio en curso</div></div>
+    </div>
+    <div class="interr-msgs" id="interr-msgs">
+      <div class="interr-msg detective"><div class="interr-who">Detective ${myRoleIdx+1} (${myRole?.short||''})</div><div class="interr-bubble">Buenos días. Me gustaría hacerle algunas preguntas sobre la noche del jueves.</div></div>
+    </div>
+    <div class="interr-thinking" id="interr-think"></div>
+    <div class="interr-input-row">
+      <input class="interr-in" type="text" id="interr-in" placeholder="Tu pregunta..." maxlength="200" onkeydown="if(event.key==='Enter')askSuspect()">
+      <button class="interr-send" id="interr-send" onclick="askSuspect()">Preguntar</button>
+    </div>`;
+}
+
+async function askSuspect() {
+  if (!interrSuspect) return;
+  const input = document.getElementById('interr-in');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+  document.getElementById('interr-send').disabled = true;
+  document.getElementById('interr-think').textContent = `${interrSuspect.name} está pensando...`;
+
+  const msgs = document.getElementById('interr-msgs');
+  const userDiv = document.createElement('div');
+  userDiv.className = 'interr-msg user';
+  userDiv.innerHTML = `<div class="interr-who">Vos</div><div class="interr-bubble">${esc(q)}</div>`;
+  msgs.appendChild(userDiv);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  interrHistory.push({ role: 'user', content: q });
+
+  const systemPrompt = `${interrSuspect.profile} Respondés SIEMPRE en primera persona en español rioplatense. Máximo 3 oraciones por respuesta. Sos consistente con tu historia y tus mentiras. El interrogatorio es en 1952 Argentina.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: interrHistory
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'No tengo nada más que decirle.';
+    interrHistory.push({ role: 'assistant', content: reply });
+    const repDiv = document.createElement('div');
+    repDiv.className = 'interr-msg detective';
+    repDiv.innerHTML = `<div class="interr-who">${interrSuspect.name}</div><div class="interr-bubble">${esc(reply)}</div>`;
+    msgs.appendChild(repDiv);
+    msgs.scrollTop = msgs.scrollHeight;
+  } catch(e) {
+    const errDiv = document.createElement('div');
+    errDiv.className = 'interr-msg detective';
+    errDiv.innerHTML = `<div class="interr-bubble" style="color:var(--red)">Error de conexión con la IA. Verificá que el API key de Anthropic esté configurado.</div>`;
+    msgs.appendChild(errDiv);
+  }
+
+  document.getElementById('interr-think').textContent = '';
+  document.getElementById('interr-send').disabled = false;
+  input.focus();
+}
+
+renderVotes();
+</script>
+</body></html>
